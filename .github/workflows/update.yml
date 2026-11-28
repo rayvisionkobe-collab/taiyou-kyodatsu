@@ -1,5 +1,4 @@
 name: Update Weather Still and Poem
-# v71：logs/ もコミットする（fetch.py が毎回 logs/YYYY-MM-DD.jsonl に追記する）
 on:
   schedule:
     - cron: '*/30 * * * *'
@@ -15,6 +14,14 @@ on:
         default: ''
       force_city:
         description: 'kobe だけ等 (空なら全部)'
+        required: false
+        default: ''
+      force_senjin:
+        description: '仙人級をオンデマンドで作る (1 で作る)'
+        required: false
+        default: ''
+      force_sample_city:
+        description: 'v74 サンプリングを強制 (kobe 等。空なら通常の日曜判定)'
         required: false
         default: ''
 permissions:
@@ -36,11 +43,13 @@ jobs:
           FORCE_POEM: ${{ inputs.force_poem }}
           FORCE_SLOT: ${{ inputs.force_slot }}
           FORCE_CITY: ${{ inputs.force_city }}
+          FORCE_SENJIN: ${{ inputs.force_senjin }}
+          FORCE_SAMPLE_CITY: ${{ inputs.force_sample_city }}
         run: python fetch.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data.json images/ logs/ || true
+          git add data.json images/ logs/ sample.json samples/ || true
           git diff --cached --quiet || git commit -m "auto update: still and poem"
           git push || echo "nothing to push"
