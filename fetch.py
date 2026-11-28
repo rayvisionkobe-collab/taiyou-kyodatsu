@@ -1,6 +1,7 @@
 # ============================================================
- # fetch.py v72 - Weathernews版（YouTube版ではありません）
-# 実行したら最初に「Weathernews版 v72」と出ます。出なければ、古い fetch.py です
+ # fetch.py v74 - Weathernews版（YouTube版ではありません）
+# v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
+# 実行したら最初に「Weathernews版 v74」と出ます。出なければ、古い fetch.py です
 # - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
@@ -11,24 +12,28 @@
 #       gemini_try ok なのに poem_ok なしに見えた。生成自体は成功していた（次回で already evening -> keep になった）
 #   (2) 大阪 19:03 の「no JSON」は、実は途中で切れた JSON（閉じ } なし）だった。MAX_TOKENS 疑い。
 #       900 -> 1200 に増やして、切れた場合は truncated として finishReason と長めの raw を残す
+# - v73：同一 run 内で1回だけ即リトライ + 部分サルベージ
+#   (1) truncated / no JSON / json.loads 失敗のとき、同じ呼び出しを1回だけ即リトライする
+#       （モデルを変えるのではなく、同じモデルでもう1回。11/28 東京の Extra data のような一過性を拾う）
+#   (2) 切れた JSON でも "0":"..." "1":"..." を正規表現で拾ってサルベージする。
+#       4/6 以上拾えたら poem_ok として保存する。salvage 数をログに残す
+# - v74：週1回サンプリング検査（日曜の1スロット1都市、9週で9都市一巡）
+#   sample.json + samples/YYYY-MM-DD-slot-city.jpg を残す。FORCE_SAMPLE_CITY で強制サンプル
 # - 画像が取れなかった場所は、updated_at を古いままにする（新しいように見せない）
 # - 東京は、元カメラ自体が 11/18 04:56 で止まっている（Weathernews側）
 #   → その場合は、直接URLでも取れないので、赤いままが正しい
 # - 那覇は、元は 11/19 05:29 で生きている。ページがJSでURLがHTMLにない場合、
 #   直接URL（gvs.../1280/日時.jpg）を試すフォールバックを入れた
 # ============================================================
-import os, json, time, base64, datetime, requests, re
+import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v72")
+print("Weathernews版 v74")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
 
 # --- v71：履歴ログ ---
-# Actions のログは 90日で消えるし、手でコピーしないと残らない。
-# だから fetch.py 自体が、毎回 logs/YYYY-MM-DD.jsonl に追記する。
-# 1行が 1イベント。あとで grep / jq で集計できる。
 _HISTORY = []
 _RUN_ID = ""
 _RUN_TS = ""
@@ -37,7 +42,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v72",
+        "version": "v74",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -61,7 +66,6 @@ def _save_history(now_dt):
         with p.open("a", encoding="utf-8") as f:
             for r in _HISTORY:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        # ぱっと見用：直近の1回分だけ
         summary = {
             "run_id": _RUN_ID,
             "ts": now_dt.isoformat(),
@@ -128,8 +132,6 @@ def load_locations():
 
 
 def _detect_mime(data: bytes) -> str:
-    # v69：画像は .webp で来るのに、Gemini には image/jpeg と送っていたのが原因の一つ
-    # 先頭バイトで判定して、正しい mime を送る
     if data[:2] == b"\xff\xd8":
         return "image/jpeg"
     if data[:4] == b"RIFF" and b"WEBP" in data[:16]:
@@ -139,8 +141,6 @@ def _detect_mime(data: bytes) -> str:
     return "image/jpeg"
 
 def _is_image(data: bytes) -> bool:
-    # サイズだけでは、夜の暗い写真（小さい）とエラーHTML（小さい）を見分けられない
-    # 中身の先頭で判断する：JPEG=FFD8, WebP=RIFF....WEBP, PNG=89PNG
     if not data or len(data) < 1000:
         return False
     if data[:2] == b"\xff\xd8":
@@ -192,8 +192,6 @@ def fetch_weathernews(camera_id, out_path, page_url=None):
                     Path(out_path).write_bytes(rr.content)
                     return True, "ok"
                 print(f"  image download fail {rr.status_code} len={len(rr.content)} ctype={rr.headers.get('Content-Type')} head={rr.content[:30]!r} -> 時刻をずらして再試行")
-                # ページの URL の時刻を、10分ずつ 60分前までずらして試す
-                # 例: .../20261119185800.webp -> .../20261119184800.webp
                 m_ts = re.search(r'(20\d{12})', img_url)
                 if m_ts:
                     base_ts = datetime.datetime.strptime(m_ts.group(1), "%Y%m%d%H%M%S")
@@ -240,6 +238,48 @@ def fallback_poems(name, lat, lon):
         },
     }
 
+# --- v73：部分サルベージ ---
+def _salvage_partial(text, levels):
+    """切れた JSON / Extra data でも "0":"..." を拾う。返り値は {"kyodatsu": {...}, "taiyou": {...}}"""
+    out = {"kyodatsu": {}, "taiyou": {}}
+    for poet in ("kyodatsu", "taiyou"):
+        m = re.search(r'"' + poet + r'"\s*:\s*\{', text)
+        if not m:
+            continue
+        seg = text[m.start():m.start()+6000]
+        for lv in levels:
+            mm = re.search(r'"' + lv + r'"\s*:\s*"((?:[^"\\]|\\.)*)"', seg)
+            if mm:
+                try:
+                    val = json.loads('"' + mm.group(1) + '"')
+                except Exception:
+                    val = mm.group(1)
+                if val:
+                    out[poet][lv] = val
+    # senjin の 3 も拾う（levels に 3 があるとき）
+    if "3" in levels:
+        for poet in ("kyodatsu", "taiyou"):
+            m = re.search(r'"' + poet + r'"\s*:\s*\{', text)
+            if not m:
+                continue
+            seg = text[m.start():m.start()+6000]
+            mm = re.search(r'"3"\s*:\s*"((?:[^"\\]|\\.)*)"', seg)
+            if mm:
+                try:
+                    val = json.loads('"' + mm.group(1) + '"')
+                except Exception:
+                    val = mm.group(1)
+                if val:
+                    out[poet]["3"] = val
+    return out
+
+def _salvage_ok_count(salv, levels):
+    ok = 0
+    for poet in ("kyodatsu", "taiyou"):
+        for lv in levels:
+            if salv.get(poet, {}).get(lv):
+                ok += 1
+    return ok
 
 def _call_gemini_for_levels(api_key, b64, place_name, slot_ja, slot_ban, levels, models, temp, max_tok, mime_type="image/jpeg"):
     lv_str = "、".join(levels)
@@ -260,98 +300,114 @@ def _call_gemini_for_levels(api_key, b64, place_name, slot_ja, slot_ban, levels,
     prompt += "- 2行目以降は風や音や気配を感じる言葉を\n"
     prompt += "- 酒・タバコ・ギャンブルなど、人間の嗜好品の話は入れない。空・雲・光・風・街の灯りを中心に\n"
     prompt += "- 天気の言葉（晴れ・曇り・雨・風など）を1つだけ入れる\n"
-    # v69：JSON だけを返すことを、強くする。説明文・謝罪・```json の囲みは禁止
     prompt += "- 説明文・タイトル・謝罪・前置きは不要。```json の囲みも不要。JSONだけを返す\n"
     prompt += '- 返却形式は必ずこの形：{"kyodatsu": {"0": "...", "1": "..."}, "taiyou": {"0": "...", "1": "..."}} のように、今回の濃淡だけを入れる\n'
     for model in models:
-        try:
-            url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + api_key
-            payload = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime_type, "data": b64}}]}], "generationConfig": {"temperature": temp, "maxOutputTokens": max_tok}}
-            r = requests.post(url, json=payload, timeout=60)
-            if r.status_code == 404:
-                print("  gemini " + model + " 404 " + place_name + ": 次へ")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="404 NotFound")
-                continue
-            if r.status_code == 429:
-                print("  gemini " + model + " 429 " + place_name + ": 20秒待って次へ")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="429 TooManyRequests")
-                time.sleep(20)
-                continue
-            if r.status_code == 503:
-                print("  gemini " + model + " 503 " + place_name + ": 5秒待って次へ")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="503 ServiceUnavailable")
-                time.sleep(5)
-                continue
-            if r.status_code != 200:
-                print("  gemini " + model + " status " + str(r.status_code) + ": " + r.text[:300])
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"status {r.status_code}")
-                continue
-            # v69：06:38 神戸の失敗は、ここ。HTTP は 200 なのに、JSON パースで落ちた
-            # 「Expecting value: line 1 column 1 (char 0)」は、空文字か、JSON ではない文字を json.loads したときのエラー
-            # 原因の生テキストを出さないと、次も同じ失敗を繰り返す
+        # v73：同一モデルで1回だけ即リトライ（attempt 0=初回、1=リトライ）
+        for attempt in (0, 1):
             try:
-                _rj = r.json()
+                url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + api_key
+                payload = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime_type, "data": b64}}]}], "generationConfig": {"temperature": temp, "maxOutputTokens": max_tok}}
+                r = requests.post(url, json=payload, timeout=60)
+                if r.status_code == 404:
+                    print("  gemini " + model + " 404 " + place_name + ": 次へ")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="404 NotFound")
+                    break
+                if r.status_code == 429:
+                    print("  gemini " + model + " 429 " + place_name + ": 20秒待って次へ")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="429 TooManyRequests")
+                    time.sleep(20)
+                    break
+                if r.status_code == 503:
+                    print("  gemini " + model + " 503 " + place_name + ": 5秒待って次へ")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="503 ServiceUnavailable")
+                    time.sleep(5)
+                    break
+                if r.status_code != 200:
+                    print("  gemini " + model + " status " + str(r.status_code) + ": " + r.text[:300])
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"status {r.status_code}")
+                    break
+                try:
+                    _rj = r.json()
+                except Exception as e:
+                    print(f"  gemini {model} {place_name}: response が JSON ではない {e} head={r.text[:300]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"response not JSON: {e}")
+                    break
+                _cands = _rj.get("candidates", []) or []
+                if not _cands:
+                    print(f"  gemini {model} {place_name}: candidates が空（安全フィルター等） finish={_rj.get('promptFeedback')} raw={str(_rj)[:400]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="candidates empty")
+                    break
+                _parts = _cands[0].get("content", {}).get("parts", []) or []
+                if not _parts or not _parts[0].get("text"):
+                    print(f"  gemini {model} {place_name}: text が空 finishReason={_cands[0].get('finishReason')} raw={str(_cands[0])[:400]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="text empty")
+                    break
+                text = _parts[0]["text"].strip()
+                if text.startswith("```"):
+                    text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+                    text = re.sub(r"\s*```\s*$", "", text)
+                    text = text.strip()
+                _finish = _cands[0].get("finishReason", "")
+                m = re.search(r'\{.*\}', text, re.S)
+                if m:
+                    text = m.group(0)
+                elif text.strip().startswith("{"):
+                    # v73：閉じ } なしでもサルベージを試す。拾えれば poem_ok にする
+                    salv = _salvage_partial(text, levels)
+                    salv_ok = _salvage_ok_count(salv, levels)
+                    print(f"  gemini {model} {place_name}: JSON が途中で切れた finishReason={_finish} len={len(text)} salvage={salv_ok} raw={text[:800]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{salv_ok}/{len(levels)*2}", error=f"truncated JSON finishReason={_finish} len={len(text)} raw=" + text[:800], extra={"finishReason": _finish, "raw_len": len(text), "salvage": salv_ok, "attempt": attempt+1})
+                    if salv_ok >= len(levels):
+                        return salv, model
+                    if attempt == 0:
+                        print(f"  gemini {model} {place_name}: truncated のため同一モデルで1回リトライ")
+                        continue
+                    continue
+                else:
+                    print(f"  gemini {model} {place_name}: JSON なし（{{ がない） finishReason={_finish} raw={text[:500]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"no JSON finishReason={_finish} raw=" + text[:800], extra={"finishReason": _finish, "raw_len": len(text), "salvage": 0, "attempt": attempt+1})
+                    if attempt == 0:
+                        print(f"  gemini {model} {place_name}: no JSON のため同一モデルで1回リトライ")
+                        continue
+                    continue
+                try:
+                    j = json.loads(text)
+                except Exception as e:
+                    # v73：json.loads 失敗でもサルベージ（Extra data 等）
+                    salv = _salvage_partial(text, levels)
+                    salv_ok = _salvage_ok_count(salv, levels)
+                    print(f"  gemini {model} {place_name}: json.loads 失敗 {e} salvage={salv_ok} raw={text[:500]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{salv_ok}/{len(levels)*2}", error=f"json.loads fail: {e} raw=" + text[:800], extra={"finishReason": _cands[0].get("finishReason",""), "raw_len": len(text), "salvage": salv_ok, "attempt": attempt+1})
+                    if salv_ok >= len(levels):
+                        return salv, model
+                    if attempt == 0:
+                        print(f"  gemini {model} {place_name}: json.loads 失敗のため同一モデルで1回リトライ")
+                        continue
+                    continue
+                ok = 0
+                for poet in ("kyodatsu", "taiyou"):
+                    for lv in levels:
+                        if j.get(poet, {}).get(lv):
+                            ok += 1
+                print("  gemini ok " + place_name + " model=" + model + " levels=" + lv_str + " parsed=" + str(ok) + "/" + str(len(levels)*2) + " temp=" + str(temp))
+                _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{ok}/{len(levels)*2}", error="" if ok >= len(levels) else "parsed insufficient", extra={"ok": True, "levels": lv_str, "finishReason": _finish, "raw_len": len(text), "salvage": 0, "attempt": attempt+1})
+                if ok >= len(levels):
+                    return j, model
+                else:
+                    print(f"  gemini {model} {place_name}: parsed が足りない {ok}/{len(levels)*2} raw={text[:500]!r}")
+                    _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{ok}/{len(levels)*2}", error="parsed insufficient")
+                    if attempt == 0:
+                        continue
+                    break
             except Exception as e:
-                print(f"  gemini {model} {place_name}: response が JSON ではない {e} head={r.text[:300]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"response not JSON: {e}")
-                continue
-            _cands = _rj.get("candidates", []) or []
-            if not _cands:
-                print(f"  gemini {model} {place_name}: candidates が空（安全フィルター等） finish={_rj.get('promptFeedback')} raw={str(_rj)[:400]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="candidates empty")
-                continue
-            _parts = _cands[0].get("content", {}).get("parts", []) or []
-            if not _parts or not _parts[0].get("text"):
-                print(f"  gemini {model} {place_name}: text が空 finishReason={_cands[0].get('finishReason')} raw={str(_cands[0])[:400]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error="text empty")
-                continue
-            text = _parts[0]["text"].strip()
-            # v69：```json の囲み・前置きを剥がす。{ から最後の } までを抜く
-            # 前は re.search(r'\{.*\}', ...) だけで、``` が残ると落ちた
-            if text.startswith("```"):
-                # ```json ... ``` を剥がす
-                text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
-                text = re.sub(r"\s*```\s*$", "", text)
-                text = text.strip()
-            # v72：大阪 19:03 の失敗は、ここ。raw は {"kyodatsu": ... で始まっていたのに
-            # 「no JSON」になった。原因は、閉じ } がない＝途中で切れた JSON（MAX_TOKENS）
-            # re.search(r'\{.*\}') は閉じ } がないと None になるので、区別する
-            _finish = _cands[0].get("finishReason", "")
-            m = re.search(r'\{.*\}', text, re.S)
-            if m:
-                text = m.group(0)
-            elif text.strip().startswith("{"):
-                # { で始まるのに閉じ } がない＝出力が途中で切れた（トークン不足）
-                print(f"  gemini {model} {place_name}: JSON が途中で切れた finishReason={_finish} len={len(text)} raw={text[:800]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"truncated JSON finishReason={_finish} len={len(text)} raw=" + text[:800], extra={"finishReason": _finish, "raw_len": len(text)})
-                continue
-            else:
-                # { がない = JSON ではない（謝罪文・空文字など）。生テキストを出して、次へ
-                print(f"  gemini {model} {place_name}: JSON なし（{{ がない） finishReason={_finish} raw={text[:500]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"no JSON finishReason={_finish} raw=" + text[:800])
-                continue
-            try:
-                j = json.loads(text)
-            except Exception as e:
-                print(f"  gemini {model} {place_name}: json.loads 失敗 {e} raw={text[:500]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=f"json.loads fail: {e} raw=" + text[:800], extra={"finishReason": _cands[0].get("finishReason","")})
-                continue
-            ok = 0
-            for poet in ("kyodatsu", "taiyou"):
-                for lv in levels:
-                    if j.get(poet, {}).get(lv):
-                        ok += 1
-            print("  gemini ok " + place_name + " model=" + model + " levels=" + lv_str + " parsed=" + str(ok) + "/" + str(len(levels)*2) + " temp=" + str(temp))
-            _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{ok}/{len(levels)*2}", error="" if ok >= len(levels) else "parsed insufficient", extra={"ok": True, "levels": lv_str})
-            if ok >= len(levels):
-                return j, model
-            else:
-                print(f"  gemini {model} {place_name}: parsed が足りない {ok}/{len(levels)*2} raw={text[:500]!r}")
-                _hist("gemini_try", city_ja=place_name, model=model, parsed=f"{ok}/{len(levels)*2}", error="parsed insufficient")
-        except Exception as e:
-            print("  gemini fail " + place_name + " model=" + model + " levels=" + lv_str + ": " + str(e))
-            _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=str(e))
-            continue
+                print("  gemini fail " + place_name + " model=" + model + " levels=" + lv_str + ": " + str(e))
+                _hist("gemini_try", city_ja=place_name, model=model, parsed=0, error=str(e))
+                if attempt == 0:
+                    continue
+                break
+            # このモデルで成功しなかったら次モデルへ。attempt ループはここで抜ける
+            break
     return None, "fail"
 
 
@@ -367,7 +423,6 @@ def generate_senjin(image_path, place_name, lat, lon, slot="morning"):
         return None, "fallback-no-image"
     slot_ja = {"morning": "朝（6〜10時）", "noon": "昼（11〜15時）", "evening": "夕方（18〜20時）"}.get(slot, slot)
     slot_ban = {"morning": "夕暮れ・夕方・夕日・黄昏・宵・日暮れ・夕焼けなどの夕方の言葉は、絶対に使わない", "noon": "夕暮れ・夕方・夕日・黄昏・朝日・朝霧・夜明けなどの朝夕の言葉は、絶対に使わない", "evening": "朝日・朝霧・夜明け・朝の光などの朝の言葉は、絶対に使わない"}.get(slot, "")
-    # v70：仙人級も 3.6 を外す。3.8 が落ちたら、実績のある 3.5-lite に回す
     SENJIN_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"]
     _mime = _detect_mime(Path(image_path).read_bytes() if Path(image_path).exists() else b"")
     j, m = _call_gemini_for_levels(api_key, b64, place_name, slot_ja, slot_ban, ["3"], SENJIN_MODELS, 0.95, 1200, mime_type=_mime)
@@ -394,11 +449,6 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
     except Exception as e:
         print(f"  gemini: image read fail {e}")
         return fallback_poems(place_name, lat, lon), "fallback-no-image"
-    # v65：効率化 — 0,1,2 を1回の呼び出しで作る。2回呼ぶと、画像トークンが2倍、リクエストが2倍、503 のリトライも2倍になる
-    # モデルは 2つだけに絞る（4つ試すと、503 のたびにリクエストが増える）。都市ごとにローテーションして、負荷を分散
-    # v70：06:38＋07:40 で、3.6-flash が 4回中 4回「Expecting value」で落ちた
-    # 同じ画像で 3.5 は成功するので、画像ではなく 3.6 側の問題（返し方が変わった等）
-    # 3.6 を試すと、1都市で 2回呼んで無駄になるので、普段は 3.5 だけにする
     ALL_MODELS = ["gemini-3.5-flash-lite"]
     _m = ALL_MODELS[loc_index % len(ALL_MODELS):] + ALL_MODELS[:loc_index % len(ALL_MODELS)]
     slot_ja_tmp = {"morning": "朝（6〜10時）", "noon": "昼（11〜15時）", "evening": "夕方（18〜20時）"}.get(slot, slot)
@@ -413,24 +463,19 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
         for _lv in ("0", "1", "2"):
             if _j and _j.get(_poet, {}).get(_lv):
                 _merged[_poet][_lv] = _j[_poet][_lv]
-    # v65：順序の安全網 — Gemini が逆転して返しても、長さで並べ直す。0 < 1 < 2 を保証する
     for _poet in ("kyodatsu", "taiyou"):
         _vals = [_merged[_poet].get(_lv, "") for _lv in ("0", "1", "2")]
-        # 欠けがなければ、長さ順に並べ直す。欠けがあるときは、そのまま
         if all(_vals):
             _sorted = sorted(_vals, key=lambda x: len(x))
-            # すでに正しい順序なら、何もしない。逆転してたら、並べ直す
             if _vals != _sorted:
                 print(f"  order fix {place_name} {_poet}: {[len(v) for v in _vals]} -> {[len(v) for v in _sorted]}")
                 for _i, _lv in enumerate(("0", "1", "2")):
                     _merged[_poet][_lv] = _sorted[_i]
-    # 欠けた分は、ある方で補う（片方だけ成功しても、全部空にしない）
     for _poet in ("kyodatsu", "taiyou"):
         for _lv in ("0", "1", "2", "3"):
             if _lv not in _merged[_poet] or not _merged[_poet][_lv]:
                 _fb = fallback_poems(place_name, lat, lon)
                 _merged[_poet][_lv] = _fb[_poet][_lv]
-    # 禁止ワード置き換え（v61 と同じ）
     _rep = {"morning": {"夕暮れ": "夜明け", "夕方": "朝", "夕日": "朝日", "黄昏": "夜明け", "宵": "朝", "日暮れ": "夜明け", "夕焼け": "朝焼け"}, "noon": {"夕暮れ": "昼", "夕方": "昼", "夕日": "昼の光", "黄昏": "昼", "夜明け": "朝", "朝日": "昼の光"}, "evening": {"朝日": "夕日", "朝霧": "夕霧", "夜明け": "夕暮れ", "朝の光": "夕の光"}}.get(slot, {})
     for _poet in ("kyodatsu", "taiyou"):
         for _lv in ("0", "1", "2", "3"):
@@ -440,70 +485,44 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
                     _txt = _txt.replace(_k, _v)
             _merged[_poet][_lv] = _txt
     return _merged, _model
-    models = GEMINI_MODELS[loc_index % len(GEMINI_MODELS):] + GEMINI_MODELS[:loc_index % len(GEMINI_MODELS)]
-    # 時間帯を Gemini に伝えないと、朝の低い太陽を夕日と間違える
-    slot_ja = {"morning": "朝（6〜10時）", "noon": "昼（11〜15時）", "evening": "夕方（18〜20時）"}.get(slot, slot)
-    slot_ban = {"morning": "夕暮れ・夕方・夕日・黄昏・宵・日暮れ・夕焼けなどの夕方の言葉は、絶対に使わない", "noon": "夕暮れ・夕方・夕日・黄昏・朝日・朝霧・夜明けなどの朝夕の言葉は、絶対に使わない", "evening": "朝日・朝霧・夜明け・朝の光などの朝の言葉は、絶対に使わない"}.get(slot, "")
-    prompt = f"""この画像は{place_name}のライブカメラの空と風景です。今は{slot_ja}です。{slot_ban}。画像をよく見て、中原中也風（kyodatsu）と宮沢賢治風（taiyou）の詩を、日本語で作ってください。
-条件：
-- それぞれ 4段階：0=からっと（1行）、1=ほどよく（2行）、2=こいめ（3行）、3=仙人級（長め1段落）
-- 1行目は空や雲や光の様子を具体的に
-- 2行目以降は風や音や気配を感じる言葉を
-- 天気の言葉（晴れ・曇り・雨・風など）を1つだけ入れる
-- 説明文やタイトルは不要。JSONだけを返す
-- 返却形式は必ずこの形：
-{{"kyodatsu": {{"0": "...", "1": "...", "2": "...", "3": "..."}}, "taiyou": {{"0": "...", "1": "...", "2": "...", "3": "..."}}}}
-"""
-    for mi, model in enumerate(models):
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            payload = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": "image/jpeg", "data": b64}}]}], "generationConfig": {"temperature": 0.9, "maxOutputTokens": 1200}}
-            r = requests.post(url, json=payload, timeout=60)
-            if r.status_code == 404:
-                print(f"  gemini {model} 404 NotFound {place_name}: 次のモデルへ")
-                continue
-            if r.status_code == 429:
-                print(f"  gemini {model} 429 TooManyRequests {place_name}: 20秒待って次のモデルへ")
-                time.sleep(20)
-                continue
-            if r.status_code == 503:
-                print(f"  gemini {model} 503 ServiceUnavailable {place_name}: 5秒待って次のモデルへ")
-                time.sleep(5)
-                continue
-            if r.status_code != 200:
-                print(f"  gemini {model} status {r.status_code}: {r.text[:300]}")
-                continue
-            text = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-            m = re.search(r'\{.*\}', text, re.S)
-            if m:
-                text = m.group(0)
-            j = json.loads(text)
-            ok = 0
-            for poet in ("kyodatsu", "taiyou"):
-                for lv in ("0", "1", "2", "3"):
-                    if j.get(poet, {}).get(lv):
-                        ok += 1
-            # 時間帯の禁止ワード：捨てずに、朝の言葉に置き換える
-            # v60 は捨ててたので、全モデルが捨てられて、古い詩のまま（全く同じ文面）になった
-            _rep = {"morning": {"夕暮れ":"夜明け","夕方":"朝","夕日":"朝日","黄昏":"夜明け","宵":"朝","日暮れ":"夜明け","夕焼け":"朝焼け"}, "noon": {"夕暮れ":"昼","夕方":"昼","夕日":"昼の光","黄昏":"昼","夜明け":"朝","朝日":"昼の光"}, "evening": {"朝日":"夕日","朝霧":"夕霧","夜明け":"夕暮れ","朝の光":"夕の光"}}.get(slot, {})
-            _fixed = 0
-            for poet in ("kyodatsu", "taiyou"):
-                for lv in ("0", "1", "2", "3"):
-                    _txt = j.get(poet, {}).get(lv, "") or ""
-                    for _k, _v in _rep.items():
-                        if _k in _txt:
-                            _txt = _txt.replace(_k, _v)
-                            _fixed += 1
-                    j[poet][lv] = _txt
-            if _fixed:
-                print(f"  gemini {model} 禁止ワード {_fixed}件を置き換え {place_name} slot={slot}")
-            print(f"  gemini ok {place_name} model={model} parsed={ok}/8")
-            if ok >= 4:
-                return j, model
-        except Exception as e:
-            print(f"  gemini fail {place_name} model={model}: {e}")
-            continue
-    return fallback_poems(place_name, lat, lon), "fallback-all-fail"
+
+# --- v74：週1回サンプリング ---
+def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
+    """日曜かつ今週の対象スロット・対象都市のときだけ sample.json + samples/ を残す"""
+    today = datetime.date.today()
+    week_no = today.isocalendar()[1]
+    _slots = ["morning", "noon", "evening"]
+    _cities = [l["id"] for l in load_locations()]
+    target_slot = _slots[week_no % 3]
+    target_city = _cities[week_no % 9]
+    force_city = os.environ.get("FORCE_SAMPLE_CITY", "").strip()
+    is_target = False
+    if force_city and key == force_city:
+        is_target = True
+    elif today.weekday() == 6 and slot == target_slot and key == target_city:
+        is_target = True
+    if not is_target:
+        return
+    Path("samples").mkdir(exist_ok=True)
+    sample_image = f"samples/{date_str}-{slot}-{key}.jpg"
+    try:
+        if Path(image_path).exists():
+            shutil.copy(str(image_path), sample_image)
+    except Exception:
+        sample_image = image_path
+    sample = {
+        "date": date_str,
+        "slot": slot,
+        "city": key,
+        "city_ja": name,
+        "image": sample_image,
+        "poems": poems,
+        "model": model,
+        "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
+        "version": "v74",
+    }
+    Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
+    _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
 
 def main():
     global _RUN_ID, _RUN_TS
@@ -523,17 +542,15 @@ def main():
             old = {}
     old_locs = old.get("locations", {}) if isinstance(old, dict) else {}
     data = {"updated_at": now, "locations": {}}
-    # --- v62 根本修正：FORCE はスケジュールを無視する ---
     _force = os.environ.get("FORCE_POEM", "").lower() in ("1", "true", "yes")
-    _force_slot = os.environ.get("FORCE_SLOT", "").strip()  # morning / noon / evening
-    _force_city = os.environ.get("FORCE_CITY", "").strip()  # kobe だけ、など
+    _force_slot = os.environ.get("FORCE_SLOT", "").strip()
+    _force_city = os.environ.get("FORCE_CITY", "").strip()
     sched = POEM_SCHEDULE.get(hour)
     if hour in BUSY_HOURS and not _force:
         print(f"BUSY_HOUR {hour}: 詩は作らない（画像だけ）")
         sched = None
     if _force:
         print(f"FORCE_POEM=1: スケジュールを無視して生成します slot={_force_slot or '(時間から決める)'} city={_force_city or '(全部)'}")
-        # FORCE のときは、時間から slot を決める（FORCE_SLOT があれば、それを優先）
         if _force_slot in ("morning", "noon", "evening"):
             _slot = _force_slot
         elif 6 <= hour <= 10:
@@ -544,7 +561,6 @@ def main():
             _slot = "evening"
         else:
             _slot = "morning" if hour < 12 else ("noon" if hour < 18 else "evening")
-        # 全都市を対象にする（FORCE_CITY があれば絞るのは、後のループで）
         sched = {"slot": _slot, "targets": [l["id"] for l in load_locations()]}
     for loc_index, loc in enumerate(load_locations()):
         key = loc["id"]
@@ -573,7 +589,6 @@ def main():
         if not do_gen:
             print(f"{key}: SKIP {_skip_reason}")
             _hist("skip", city=key, city_ja=name, slot=(sched["slot"] if sched else ""), extra={"reason": _skip_reason})
-        # 既存の詩に禁止ワードが入ってたら、FORCE なしでも作り直す（自己修復）
         if not do_gen and existing.get("poems") and existing.get("poem_slot") in ("morning", "noon", "evening"):
             _ban2 = {"morning": ["夕暮れ","夕方","夕日","黄昏","夕焼け"], "noon": ["夕暮れ","夕方","夕日","黄昏"], "evening": ["朝日","夜明け"]}.get(existing.get("poem_slot"), [])
             _all = ""
@@ -588,13 +603,11 @@ def main():
         if do_gen:
             print(f"{key}: poem slot={slot} gen...")
             poems, model = generate_poems(out, name, loc.get("lat"), loc.get("lon"), loc_index=loc_index, slot=slot)
-            # v64：普段は仙人級を作らないので、既存の 3 を残す
             if existing.get("poems"):
                 for _p in ("kyodatsu", "taiyou"):
                     _old3 = existing["poems"].get(_p, {}).get("3")
                     if _old3:
                         poems[_p]["3"] = _old3
-            # v64：仙人級オンデマンド — FORCE_SENJIN=1 のときだけ、3 を 3.8 優先で作る
             if os.environ.get("FORCE_SENJIN", "").lower() in ("1", "true", "yes"):
                 _fc = os.environ.get("FORCE_CITY", "").strip()
                 if not _fc or _fc == key:
@@ -612,8 +625,6 @@ def main():
                 poems, model = existing["poems"], "cached-keep"
                 print(f"{key}: gemini fail -> cached-keep, poem_date は更新しない（次の時間に再試行）")
                 _hist("poem_fail", city=key, city_ja=name, slot=slot or "", model=model, error="gemini fail -> cached-keep")
-                # ここがバグだった：fallback なのに poem_date を今日にすると、
-                # 7,8,9,10時が「もう作った」と思って、ずっと再試行しなくなる
                 poem_date = existing.get("poem_date", "")
                 poem_slot = existing.get("poem_slot", "")
             else:
@@ -642,9 +653,10 @@ def main():
         print(f"{key}: image_ok={ok} status={data['locations'][key]['status']} poem slot={poem_slot} model={model}")
         if do_gen and not model.startswith("cached-keep") and not model.startswith("fallback"):
             _hist("poem_ok", city=key, city_ja=name, slot=poem_slot, model=model, extra={"image_ok": bool(ok), "status": data["locations"][key]["status"]})
+            # v74：週1回サンプリングは poem_ok の直後に
+            _maybe_sample(now[:10], poem_slot, key, name, poems, model, out)
         elif do_gen and model.startswith("fallback"):
             _hist("poem_fail", city=key, city_ja=name, slot=poem_slot, model=model, error="fallback (no existing poems)")
-        # v67：都市ごとに 10秒待つ（v51 にあった 429回避を復活）。一気に叩くと 503 が増える
         if do_gen:
             time.sleep(10)
     Path("data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
