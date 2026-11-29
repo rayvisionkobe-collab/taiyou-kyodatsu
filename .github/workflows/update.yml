@@ -16,16 +16,17 @@ on:
         description: 'kobe だけ等 (空なら全部)'
         required: false
         default: ''
-      force_senjin:
-        description: '仙人級をオンデマンドで作る (1 で作る)'
-        required: false
-        default: ''
       force_sample_city:
-        description: 'v74 サンプリングを強制 (kobe 等。空なら通常の日曜判定)'
+        description: '週1回サンプリングを強制 (空なら自動)'
         required: false
         default: ''
 permissions:
   contents: write
+# 2つのワークフローが同じ main に push して競合するのを防ぐ
+# update と emergency prompt が同時に走ると、後から push する方が弾かれる
+concurrency:
+  group: main-update
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -43,13 +44,29 @@ jobs:
           FORCE_POEM: ${{ inputs.force_poem }}
           FORCE_SLOT: ${{ inputs.force_slot }}
           FORCE_CITY: ${{ inputs.force_city }}
-          FORCE_SENJIN: ${{ inputs.force_senjin }}
           FORCE_SAMPLE_CITY: ${{ inputs.force_sample_city }}
         run: python fetch.py
-      - name: Commit and push
+      - name: Commit and push with rebase retry
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data.json images/ logs/ sample.json samples/ || true
-          git diff --cached --quiet || git commit -m "auto update: still and poem"
-          git push || echo "nothing to push"
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "auto update: still and poem"
+          # 他のワークフローが先に push していても、rebase で取り込んでから push し直す
+          # 従来は push 失敗を || echo で握りつぶして変更を捨てていたのが、11/29 朝からの止まりの原因
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || (git rebase --abort; git pull --rebase origin main || true)
+            if git push origin main; then
+              echo "pushed on try $i"
+              exit 0
+            fi
+            echo "push failed, retry $i"
+            sleep 5
+          done
+          echo "push failed after 3 retries"
+          exit 1
