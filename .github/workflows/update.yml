@@ -22,8 +22,6 @@ on:
         default: ''
 permissions:
   contents: write
-# 2つのワークフローが同じ main に push して競合するのを防ぐ
-# update と emergency prompt が同時に走ると、後から push する方が弾かれる
 concurrency:
   group: main-update
   cancel-in-progress: false
@@ -50,14 +48,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data.json images/ logs/ sample.json samples/ || true
+          # v76 の不具合：git add data.json images/ logs/ sample.json samples/ を1行にすると
+          # sample.json / samples/ がまだ無いとき（サンプリングは来週 12/6 から）に
+          # fatal: pathspec 'sample.json' did not match any files で全体が失敗し、
+          # 何もステージされず nothing to commit になっていた
+          # v77 では分けて add する。無いものは飛ばして、あるものは確実に残す
+          git add data.json || true
+          git add images/ || true
+          git add logs/ || true
+          if [ -f sample.json ]; then git add sample.json || true; fi
+          if [ -d samples ]; then git add samples/ || true; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
           fi
           git commit -m "auto update: still and poem"
-          # 他のワークフローが先に push していても、rebase で取り込んでから push し直す
-          # 従来は push 失敗を || echo で握りつぶして変更を捨てていたのが、11/29 朝からの止まりの原因
           for i in 1 2 3; do
             git fetch origin main
             git rebase origin/main || (git rebase --abort; git pull --rebase origin main || true)
