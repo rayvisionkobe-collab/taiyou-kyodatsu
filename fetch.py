@@ -100,7 +100,7 @@ def _save_history(now_dt):
 #   昼：12時 1つ / 13時 2つ / 14時 1つ / 17時 再試行（休日 12時ピークを避ける）
 #   夕：18時 1つ / 19時 1つ / 20時 1つ / 21時 再試行（平日 夕方ピークを避ける。21時はピーク過ぎ）
 POEM_SCHEDULE = {
-    5:  ("morning", ["kobe", "osaka", "tokyo", "nagoya", "fukuoka"]),
+    5:  {"slot": "morning", "targets": ["kobe", "osaka", "tokyo", "nagoya", "fukuoka"]},
     6:  {"slot": "morning", "targets": ["kobe", "osaka"]},
     7:  {"slot": "morning", "targets": ["tokyo", "nagoya"]},
     8:  {"slot": "morning", "targets": ["fukuoka"]},
