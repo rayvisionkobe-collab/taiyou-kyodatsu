@@ -627,7 +627,7 @@ if('serviceWorker' in navigator)
     }
   });
 }
-document.getElementById('placeSelect').addEventListener('change', ()=>{ savePrefs(); updateAll(); });
+document.getElementById('placeSelect').addEventListener('change', ()=>{ savePrefs(); try{ const v=document.getElementById('placeSelect').value; const base=(location.hash||'').indexOf('senjin')!==-1 ? '-senjin' : ''; history.replaceState(null,'','#'+v+base); }catch(e){} updateAll(); });
 (function(){
   var _sl = document.getElementById('level');
   if(!_sl) return;
