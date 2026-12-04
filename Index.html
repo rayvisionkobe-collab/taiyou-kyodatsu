@@ -374,8 +374,14 @@ function init(){
     const o=document.createElement('option'); o.value=l.id; o.textContent=l.name; sel.appendChild(o);
   });
   // 保存されたデフォルトを復元
-  const prefs = loadPrefs();
-  sel.value = prefs.place;
+const prefs = loadPrefs();
+sel.value = prefs.place;
+// Cloudflare 都市別: #kobe などがあれば、それを優先する
+try{
+  const h = (location.hash||'').replace('#','').split('-')[0];
+  if(LOCATIONS.some(l=>l.id===h)) sel.value = h;
+}catch(e){}
+try{ if(!location.hash) history.replaceState(null,'','#'+sel.value); }catch(e){}
   document.getElementById('level').value = prefs.level;
   try{ if(typeof applySenjinGate === 'function'){ applySenjinGate(); var _lv=document.getElementById('level'); if(_lv && !isSenjinUnlocked() && parseInt(_lv.value,10)>2) _lv.value='2'; } }catch(e){}
   document.querySelectorAll('#poetToggle button').forEach(b=>{
