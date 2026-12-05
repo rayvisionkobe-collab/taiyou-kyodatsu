@@ -1,7 +1,7 @@
 # ============================================================
  # fetch.py v75 - Weathernews版（YouTube版ではありません）
 # v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
-# 実行したら最初に「Weathernews版 v74」と出ます。出なければ、古い fetch.py です
+# 実行したら最初に「Weathernews版 v75」と出ます。出なければ、古い fetch.py です
 # - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
@@ -28,7 +28,7 @@
 import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v74")
+print("Weathernews版 v75")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
@@ -42,7 +42,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v74",
+        "version": "v75",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -520,7 +520,7 @@ def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
         "poems": poems,
         "model": model,
         "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
-        "version": "v74",
+        "version": "v75",
     }
     Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
