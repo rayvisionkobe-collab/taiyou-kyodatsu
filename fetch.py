@@ -1,7 +1,10 @@
 # ============================================================
- # fetch.py v75 - Weathernews版（YouTube版ではありません）
+ # fetch.py v76 - Weathernews版（YouTube版ではありません）
 # v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
-# 実行したら最初に「Weathernews版 v75」と出ます。出なければ、古い fetch.py です
+# v76：モデルの稼働探査を追加（3.5-flash-lite 以外のモデルを、ログにだけ記録して試す。
+#   優先3モデルは時間帯を問わず1実行1モデルで先に確認し、全部の確認が済んだら
+#   深夜帯に1夜1モデルのローテーションへ移る。結果は data.json に入れない）
+# 実行したら最初に「Weathernews版 v76」と出ます。出なければ、古い fetch.py です
 # - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
@@ -28,7 +31,7 @@
 import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v75")
+print("Weathernews版 v76")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
@@ -42,7 +45,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v75",
+        "version": "v76",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -487,6 +490,95 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
             _merged[_poet][_lv] = _txt
     return _merged, _model
 
+# --- v76：モデルの稼働探査 ---
+# 3.5-flash-lite 以外のモデルが本番の画像・プロンプトで動くかを、ログにだけ残して試す。
+# 優先フェーズ：下の3モデルを、時間帯を問わず1実行に1モデルずつ先に確認する
+#   （各モデル、成功が全ログで1回確認できるまで。失敗したモデルはその日は再試行しない）。
+# 優先が終わったら：深夜帯（0〜4時）に1夜1モデル、全6モデルのローテーションに移る。
+# FORCE_PROBE=1 のときは時間帯・当日済みチェックを無視して1モデル試す。
+PROBE_PRIORITY_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
+PROBE_ROTATION_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite",
+                         "gemini-3-flash-preview", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+PROBE_IMAGE = "images/kobe.jpg"
+
+def _probe_scan(now_dt):
+    """全ログから probe 成功済みモデルを、今日のログから probe 済みモデルを集める"""
+    ok_all, done_today = set(), set()
+    today_name = f"{now_dt.strftime('%Y-%m-%d')}.jsonl"
+    try:
+        files = sorted(Path("logs").glob("*.jsonl"))
+    except Exception:
+        files = []
+    for p in files:
+        try:
+            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except Exception:
+            continue
+        for line in lines:
+            try:
+                r = json.loads(line)
+            except Exception:
+                continue
+            if r.get("event") != "probe" or not r.get("model"):
+                continue
+            if p.name == today_name:
+                done_today.add(r["model"])
+            if not r.get("error"):
+                ok_all.add(r["model"])
+    return ok_all, done_today
+
+def _probe_models_once(now_dt):
+    api_key = os.environ.get("GEMINI_API_KEY")
+    img = Path(PROBE_IMAGE)
+    if not api_key or not img.exists():
+        return
+    force = os.environ.get("FORCE_PROBE", "").lower() in ("1", "true", "yes")
+    ok_all, done_today = _probe_scan(now_dt)
+    target, phase = None, ""
+    for m in PROBE_PRIORITY_MODELS:
+        if m not in ok_all and (force or m not in done_today):
+            target, phase = m, "priority"
+            break
+    if target is None:
+        # 優先フェーズが終わっていない（今日の試行済み）なら、今夜はここまで
+        if any(m not in ok_all for m in PROBE_PRIORITY_MODELS) and not force:
+            return
+        if not force:
+            if not (0 <= now_dt.hour <= 4):
+                return
+            if done_today:
+                return
+        target = PROBE_ROTATION_MODELS[now_dt.toordinal() % len(PROBE_ROTATION_MODELS)]
+        phase = "nightly"
+    try:
+        raw = img.read_bytes()
+        b64 = base64.b64encode(raw).decode()
+        _mime = _detect_mime(raw)
+    except Exception as e:
+        print(f"  probe: image read fail {e}")
+        return
+    slot_ja = "夜（0〜4時）"
+    slot_ban = "朝日・朝霧・夜明け・夕日・夕焼けなどの朝夕の言葉は、絶対に使わない"
+    _t0 = time.time()
+    try:
+        _j, _m = _call_gemini_for_levels(api_key, b64, "PROBE-神戸", slot_ja, slot_ban,
+                                         ["0", "1", "2"], [target], 0.7, 1200, mime_type=_mime)
+    except Exception as e:
+        _j = None
+        print(f"  probe {target}: exception {e}")
+    _ms = int((time.time() - _t0) * 1000)
+    filled = 0
+    if _j:
+        for _poet in ("kyodatsu", "taiyou"):
+            for _lv in ("0", "1", "2"):
+                if _j.get(_poet, {}).get(_lv):
+                    filled += 1
+    print(f"  probe {target} phase={phase}: filled={filled}/6 latency_ms={_ms}")
+    _hist("probe", city="probe", city_ja="探査", slot="night", model=target,
+          parsed=f"{filled}/6", error="" if _j else "probe fail",
+          extra={"latency_ms": _ms, "phase": phase, "image": PROBE_IMAGE})
+
+
 # --- v74：週1回サンプリング ---
 def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
     """日曜かつ今週の対象スロット・対象都市のときだけ sample.json + samples/ を残す"""
@@ -520,7 +612,7 @@ def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
         "poems": poems,
         "model": model,
         "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
-        "version": "v75",
+        "version": "v76",
     }
     Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
@@ -660,6 +752,8 @@ def main():
             _hist("poem_fail", city=key, city_ja=name, slot=poem_slot, model=model, error="fallback (no existing poems)")
         if do_gen:
             time.sleep(10)
+    # v76：モデルの稼働探査（ログにだけ残す。data.json には影響なし）
+    _probe_models_once(now_dt)
     Path("data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote data.json updated_at={now} locations={len(data['locations'])}")
     _hist("run_end", extra={"locations": len(data["locations"])})
