@@ -1,10 +1,12 @@
 # ============================================================
- # fetch.py v76 - Weathernews版（YouTube版ではありません）
+ # fetch.py v77 - Weathernews版（YouTube版ではありません）
 # v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
 # v76：モデルの稼働探査を追加（3.5-flash-lite 以外のモデルを、ログにだけ記録して試す。
 #   優先3モデルは時間帯を問わず1実行1モデルで先に確認し、全部の確認が済んだら
 #   深夜帯に1夜1モデルのローテーションへ移る。結果は data.json に入れない）
-# 実行したら最初に「Weathernews版 v76」と出ます。出なければ、古い fetch.py です
+# v77：神戸の詩と絵の蓄積を追加（詩の生成が成功した回だけ、archive/ に
+#   絵変換した画像と note 書式のテキストを残す。変換は Pillow のみ、AI は使わない）
+# 実行したら最初に「Weathernews版 v77」と出ます。出なければ、古い fetch.py です
 # - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
@@ -31,7 +33,7 @@
 import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v76")
+print("Weathernews版 v77")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
@@ -45,7 +47,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v76",
+        "version": "v77",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -612,10 +614,95 @@ def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
         "poems": poems,
         "model": model,
         "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
-        "version": "v76",
+        "version": "v77",
     }
     Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
+
+# --- v77：神戸の詩と絵の蓄積（詩の生成が成功した回だけ、archive/ へ残す） ---
+_ARCHIVE_WMAP = {0: "晴", 1: "晴", 2: "曇", 3: "曇", 45: "霧", 48: "霧", 51: "雨", 53: "雨", 55: "雨", 56: "雨", 57: "雨", 61: "雨", 63: "雨", 65: "雨", 66: "雨", 67: "雨", 71: "雪", 73: "雪", 75: "雪", 77: "雪", 80: "雨", 81: "雨", 82: "雨", 85: "雪", 86: "雪", 95: "雨", 96: "雨", 99: "雨"}
+
+def _kanji_num(n):
+    K = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+    if n < 10:
+        return K[n]
+    if n < 20:
+        return "十" + K[n - 10]
+    return K[n // 10] + "十" + K[n % 10]
+
+def _feeling_from_poem(t):
+    # 気持ちは気温ではなく、詩（中原のこいめ）のトーンから決める
+    if not t:
+        return "こころはゆらぐ"
+    def has(*ws):
+        return any(w in t for w in ws)
+    if has("冷た", "寒", "凍", "冷え", "霜", "氷"):
+        return "こころは凍える"
+    if has("光", "輝", "晴", "明る"):
+        return "こころはほどける"
+    if has("雨", "涙", "濡", "しずく"):
+        return "こころはしずむ"
+    if has("曇", "にご", "薄汚", "どんより", "霧"):
+        return "こころはにごる"
+    if has("静か", "しずか", "静けさ"):
+        return "こころは静まる"
+    if has("温", "暖", "あたた"):
+        return "こころはあたたまる"
+    return "こころはゆらぐ"
+
+def _weather_word_kobe():
+    try:
+        r = requests.get("https://api.open-meteo.com/v1/forecast?latitude=34.69&longitude=135.19&current=weather_code&timezone=Asia%2FTokyo", timeout=15)
+        code = r.json().get("current", {}).get("weather_code")
+        return _ARCHIVE_WMAP.get(code, "曇")
+    except Exception as e:
+        print(f"archive: weather fail: {e}")
+        return ""
+
+def _to_painting(src_path, dst_path):
+    # AI は使わない。Pillow の色調整＋縮小拡大（柔らかく）＋階調圧縮＋下部の温かい色
+    from PIL import Image, ImageEnhance, ImageOps
+    im = Image.open(src_path).convert("RGB")
+    if im.width > 1080:
+        im = im.resize((1080, round(im.height * 1080 / im.width)), Image.LANCZOS)
+    im = ImageEnhance.Color(im).enhance(1.25)
+    im = ImageEnhance.Contrast(im).enhance(1.08)
+    im = ImageEnhance.Brightness(im).enhance(1.02)
+    small = im.resize((max(2, round(im.width * 0.55)), max(2, round(im.height * 0.55))), Image.LANCZOS)
+    im = small.resize(im.size, Image.BICUBIC)
+    im = ImageOps.posterize(im, 3)
+    W, H = im.size
+    grad = Image.linear_gradient("L").resize((W, H))
+    alpha = grad.point(lambda v: int(max(0.0, (v / 255.0 - 0.4) / 0.6) * 31))
+    orange = Image.new("RGB", (W, H), (255, 120, 40))
+    im = Image.composite(orange, im, alpha)
+    im.save(dst_path, "JPEG", quality=85)
+
+def archive_kobe(image_path, poems, slot, now_dt):
+    try:
+        poem = ((poems or {}).get("kyodatsu") or {}).get("2") or ""
+        if not poem:
+            print("archive: 中原のこいめが無いので蓄積しません")
+            return
+        base = Path("archive") / f"{now_dt.strftime('%Y-%m-%d')}_kobe_{slot}"
+        jpg, txt = str(base) + ".jpg", str(base) + ".txt"
+        if Path(jpg).exists():
+            print(f"archive: {jpg} は既にあるので飛ばします")
+            return
+        Path("archive").mkdir(exist_ok=True)
+        _to_painting(image_path, jpg)
+        cond = _weather_word_kobe()
+        feel = _feeling_from_poem(poem)
+        head = " ".join(x for x in [f"{_kanji_num(now_dt.month)}月{_kanji_num(now_dt.day)}日", "神戸", cond, feel] if x)
+        Path(txt).write_text(head + "\n" + poem + "\n", encoding="utf-8")
+        print(f"archive: saved {jpg} / {txt} head={head}")
+        _hist("archive", city="kobe", city_ja="神戸", slot=slot or "", extra={"archive_jpg": jpg, "archive_txt": txt, "head": head})
+    except Exception as e:
+        print(f"archive fail（続行します）: {e}")
+        try:
+            _hist("archive_fail", city="kobe", slot=slot or "", error=str(e)[:300])
+        except Exception:
+            pass
 
 def main():
     global _RUN_ID, _RUN_TS
@@ -723,6 +810,8 @@ def main():
             else:
                 poem_date = now[:10]
                 poem_slot = slot
+                if key == "kobe" and not str(model).startswith("fallback"):
+                    archive_kobe(out, poems, slot, now_dt)
         else:
             if existing.get("poems"):
                 poems, model = existing["poems"], "cached"
