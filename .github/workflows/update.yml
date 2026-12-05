@@ -58,6 +58,7 @@ jobs:
           git add logs/ || true
           if [ -f sample.json ]; then git add sample.json || true; fi
           if [ -d samples ]; then git add samples/ || true; fi
+          if [ -d archive ]; then git add archive/ || true; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
