@@ -1,12 +1,16 @@
 # ============================================================
- # fetch.py v77 - Weathernews版（YouTube版ではありません）
+ # fetch.py v78 - Weathernews版（YouTube版ではありません）
 # v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
 # v76：モデルの稼働探査を追加（3.5-flash-lite 以外のモデルを、ログにだけ記録して試す。
 #   優先3モデルは時間帯を問わず1実行1モデルで先に確認し、全部の確認が済んだら
 #   深夜帯に1夜1モデルのローテーションへ移る。結果は data.json に入れない）
 # v77：神戸の詩と絵の蓄積を追加（詩の生成が成功した回だけ、archive/ に
 #   絵変換した画像と note 書式のテキストを残す。変換は Pillow のみ、AI は使わない）
-# 実行したら最初に「Weathernews版 v77」と出ます。出なければ、古い fetch.py です
+# v78：gemini-3.1-flash-lite を通常経路の避難先として組み込んだ（v76 の探査で
+#   4/6 の成功を確認済み）。通常は 3.5-flash-lite が先、失敗したときだけ 3.1 に落とす
+#   段階フォールバック。ローテーションはしない（全都市とも順序は固定）。
+#   2.5-flash-lite（404）と 3-flash-preview（応答が途中で切れる）は使わない
+# 実行したら最初に「Weathernews版 v78」と出ます。出なければ、古い fetch.py です
 # - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
@@ -33,7 +37,7 @@
 import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v77")
+print("Weathernews版 v78")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
@@ -47,7 +51,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v77",
+        "version": "v78",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -455,8 +459,10 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
     except Exception as e:
         print(f"  gemini: image read fail {e}")
         return fallback_poems(place_name, lat, lon), "fallback-no-image"
-    ALL_MODELS = ["gemini-3.5-flash-lite"]
-    _m = ALL_MODELS[loc_index % len(ALL_MODELS):] + ALL_MODELS[:loc_index % len(ALL_MODELS)]
+    # v78：段階フォールバック。通常は 3.5-flash-lite、失敗したときだけ 3.1-flash-lite。
+    # ローテーションはしない（v68 で廃止した設計に戻さない）。全都市とも順序は固定
+    ALL_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    _m = list(ALL_MODELS)
     slot_ja_tmp = {"morning": "朝（6〜10時）", "noon": "昼（11〜15時）", "evening": "夕方（18〜20時）"}.get(slot, slot)
     slot_ban_tmp = {"morning": "夕暮れ・夕方・夕日・黄昏・宵・日暮れ・夕焼けなどの夕方の言葉は、絶対に使わない", "noon": "夕暮れ・夕方・夕日・黄昏・朝日・朝霧・夜明けなどの朝夕の言葉は、絶対に使わない", "evening": "朝日・朝霧・夜明け・朝の光などの朝の言葉は、絶対に使わない"}.get(slot, "")
     _mime = _detect_mime(Path(image_path).read_bytes() if Path(image_path).exists() else b"")
@@ -614,7 +620,7 @@ def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
         "poems": poems,
         "model": model,
         "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
-        "version": "v77",
+        "version": "v78",
     }
     Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
