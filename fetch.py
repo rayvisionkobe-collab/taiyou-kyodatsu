@@ -1,24 +1,13 @@
 # ============================================================
- # fetch.py v79 - Weathernews版（YouTube版ではありません）
+ # fetch.py v77 - Weathernews版（YouTube版ではありません）
 # v72 を土台に、そのまま維持 + v73 + v74 だけ足した版
-# v79：詩の生成判定を「起動した時間に枠があるか」から「今日すでに到来した
-#   最新の枠が未生成かどうか」に変えた（取りこぼし回収）。GitHub の定期実行は
-#   数時間飛ぶことがあり（2026-12-07 は 11:21→20:57 の 9時間36分ゼロで、
-#   18時 神戸・19時 大阪の夕方の枠が丸ごと欠けた）、時間一致だけに頼ると
-#   その日の詩が二度と作られない。次にいつ起動しても、未生成の枠をその場で作る。
-#   通常時に作る枠は v78 までと同一（ずらした時刻配分はそのまま生きる）。
-#   BUSY_HOURS（15・16時）は従来どおり生成しない。
 # v76：モデルの稼働探査を追加（3.5-flash-lite 以外のモデルを、ログにだけ記録して試す。
 #   優先3モデルは時間帯を問わず1実行1モデルで先に確認し、全部の確認が済んだら
 #   深夜帯に1夜1モデルのローテーションへ移る。結果は data.json に入れない）
 # v77：神戸の詩と絵の蓄積を追加（詩の生成が成功した回だけ、archive/ に
 #   絵変換した画像と note 書式のテキストを残す。変換は Pillow のみ、AI は使わない）
-# v78：gemini-3.1-flash-lite を通常経路の避難先として組み込んだ（v76 の探査で
-#   4/6 の成功を確認済み）。通常は 3.5-flash-lite が先、失敗したときだけ 3.1 に落とす
-#   段階フォールバック。ローテーションはしない（全都市とも順序は固定）。
-#   2.5-flash-lite（404）と 3-flash-preview（応答が途中で切れる）は使わない
-# 実行したら最初に「Weathernews版 v79」と出ます。出なければ、古い fetch.py です
-# - 画像は毎回取りに行く。詩は POEM_SCHEDULE の枠のうち、到来済みで未生成のものを作る
+# 実行したら最初に「Weathernews版 v77」と出ます。出なければ、古い fetch.py です
+# - 画像は毎回取りに行く。詩だけ、POEM_SCHEDULE の時間に作る
 # - v71：履歴ログを自動で残す。毎回 logs/YYYY-MM-DD.jsonl に 1行ずつ追記して、
 #   update.yml が logs/ もコミットする。Actions のログを手でコピーしなくてよくなる
 #   1行 = 1イベント（image / skip / gemini_try / poem_ok / poem_fail / run_end）
@@ -44,7 +33,7 @@
 import os, json, time, base64, datetime, requests, re, shutil
 from pathlib import Path
 
-print("Weathernews版 v79")
+print("Weathernews版 v77")
 
 Path("images").mkdir(exist_ok=True)
 Path("logs").mkdir(exist_ok=True)
@@ -58,7 +47,7 @@ def _hist(event, city="", city_ja="", slot="", model="", parsed="", error="", ex
     rec = {
         "ts": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
         "run_id": _RUN_ID,
-        "version": "v79",
+        "version": "v77",
         "event": event,
         "city": city,
         "city_ja": city_ja,
@@ -466,10 +455,8 @@ def generate_poems(image_path, place_name, lat, lon, loc_index=0, slot="morning"
     except Exception as e:
         print(f"  gemini: image read fail {e}")
         return fallback_poems(place_name, lat, lon), "fallback-no-image"
-    # v78：段階フォールバック。通常は 3.5-flash-lite、失敗したときだけ 3.1-flash-lite。
-    # ローテーションはしない（v68 で廃止した設計に戻さない）。全都市とも順序は固定
-    ALL_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
-    _m = list(ALL_MODELS)
+    ALL_MODELS = ["gemini-3.5-flash-lite"]
+    _m = ALL_MODELS[loc_index % len(ALL_MODELS):] + ALL_MODELS[:loc_index % len(ALL_MODELS)]
     slot_ja_tmp = {"morning": "朝（6〜10時）", "noon": "昼（11〜15時）", "evening": "夕方（18〜20時）"}.get(slot, slot)
     slot_ban_tmp = {"morning": "夕暮れ・夕方・夕日・黄昏・宵・日暮れ・夕焼けなどの夕方の言葉は、絶対に使わない", "noon": "夕暮れ・夕方・夕日・黄昏・朝日・朝霧・夜明けなどの朝夕の言葉は、絶対に使わない", "evening": "朝日・朝霧・夜明け・朝の光などの朝の言葉は、絶対に使わない"}.get(slot, "")
     _mime = _detect_mime(Path(image_path).read_bytes() if Path(image_path).exists() else b"")
@@ -627,7 +614,7 @@ def _maybe_sample(date_str, slot, key, name, poems, model, image_path):
         "poems": poems,
         "model": model,
         "sampled_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),
-        "version": "v79",
+        "version": "v77",
     }
     Path("sample.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     _hist("sample", city=key, city_ja=name, slot=slot, model=model, extra={"sample_image": sample_image})
@@ -742,17 +729,6 @@ def main():
     if hour in BUSY_HOURS and not _force:
         print(f"BUSY_HOUR {hour}: 詩は作らない（画像だけ）")
         sched = None
-    # v79：取りこぼし回収。今日すでに到来した枠のうち、各都市の最新の枠を
-    # 「作るべき枠（due）」とする。起動が何時間飛んでも、次の実行が拾う。
-    due = {}
-    if not _force and hour not in BUSY_HOURS:
-        for _h in sorted(POEM_SCHEDULE):
-            if _h > hour:
-                break
-            for _c in POEM_SCHEDULE[_h]["targets"]:
-                due[_c] = POEM_SCHEDULE[_h]["slot"]
-        if due:
-            print(f"v79 due (到来済みの最新枠): {due}")
     if _force:
         print(f"FORCE_POEM=1: スケジュールを無視して生成します slot={_force_slot or '(時間から決める)'} city={_force_city or '(全部)'}")
         if _force_slot in ("morning", "noon", "evening"):
@@ -772,38 +748,27 @@ def main():
         out = f"images/{key}.jpg"
         existing = old_locs.get(key, {})
         ok, status = fetch_weathernews(loc["weathernews_id"], out, loc["page_url"])
-        _hist("image", city=key, city_ja=name, slot=(sched["slot"] if (_force and sched) else due.get(key, "")), extra={"image_ok": bool(ok), "status": status, "image_path": out})
+        _hist("image", city=key, city_ja=name, slot=(sched["slot"] if sched else ""), extra={"image_ok": bool(ok), "status": status, "image_path": out})
         do_gen = False
         slot = None
         _skip_reason = ""
         if _force_city and key != _force_city:
             _skip_reason = f"FORCE_CITY={_force_city} のため、対象外"
-        elif _force and sched and key in sched["targets"]:
+        elif sched and key in sched["targets"]:
             slot = sched["slot"]
             if existing.get("poem_date") == now[:10] and existing.get("poem_slot") == slot and existing.get("poems") and not _force:
                 _skip_reason = f"poem already {now[:10]} {slot} -> keep（生成しません）"
                 do_gen = False
             else:
                 do_gen = True
-        elif due.get(key):
-            # v79：到来済みの最新枠が未生成なら、この実行で作る
-            slot = due[key]
-            if existing.get("poem_date") == now[:10] and existing.get("poem_slot") == slot and existing.get("poems"):
-                _skip_reason = f"poem already {now[:10]} {slot} -> keep（生成しません）"
-                do_gen = False
-            else:
-                do_gen = True
-                print(f"{key}: CATCH-UP due slot={slot} を hour={hour} の実行で回収します")
         else:
-            if hour in BUSY_HOURS and not _force:
-                _skip_reason = f"BUSY_HOUR {hour}: 詩は作らない（画像だけ）"
-            elif not due:
-                _skip_reason = f"hour={hour} 時点で、今日の生成枠はまだ来ていない → 生成しません"
+            if not sched:
+                _skip_reason = f"hour={hour} は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
             else:
-                _skip_reason = f"key={key} は今日の POEM_SCHEDULE の対象にない → 生成しません"
+                _skip_reason = f"key={key} は今の targets={sched.get('targets')} にない → 生成しません"
         if not do_gen:
             print(f"{key}: SKIP {_skip_reason}")
-            _hist("skip", city=key, city_ja=name, slot=(sched["slot"] if (_force and sched) else due.get(key, "")), extra={"reason": _skip_reason})
+            _hist("skip", city=key, city_ja=name, slot=(sched["slot"] if sched else ""), extra={"reason": _skip_reason})
         if not do_gen and existing.get("poems") and existing.get("poem_slot") in ("morning", "noon", "evening"):
             _ban2 = {"morning": ["夕暮れ","夕方","夕日","黄昏","夕焼け"], "noon": ["夕暮れ","夕方","夕日","黄昏"], "evening": ["朝日","夜明け"]}.get(existing.get("poem_slot"), [])
             _all = ""
