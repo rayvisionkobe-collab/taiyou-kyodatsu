@@ -1,7 +1,33 @@
 name: Update Weather Still and Poem
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # v80: 定時分割。GitHub の cron は UTC 表記（コメントは JST）
+    - cron: '12 20 * * *'
+    - cron: '42 20 * * *'
+    - cron: '12 21 * * *'
+    - cron: '42 21 * * *'
+    - cron: '12 22 * * *'
+    - cron: '42 22 * * *'
+    - cron: '12 23 * * *'
+    - cron: '42 23 * * *'
+    - cron: '12 0 * * *'
+    - cron: '12 1 * * *'
+    - cron: '12 3 * * *'
+    - cron: '42 3 * * *'
+    - cron: '12 4 * * *'
+    - cron: '42 4 * * *'
+    - cron: '12 5 * * *'
+    - cron: '42 5 * * *'
+    - cron: '12 8 * * *'
+    - cron: '12 9 * * *'
+    - cron: '42 9 * * *'
+    - cron: '12 10 * * *'
+    - cron: '42 10 * * *'
+    - cron: '12 11 * * *'
+    - cron: '42 11 * * *'
+    - cron: '12 12 * * *'
+    - cron: '42 12 * * *'
+    - cron: '12 14 * * *'
   workflow_dispatch:
     inputs:
       force_poem:
