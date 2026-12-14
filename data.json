@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T19:59:00.338047+09:00",
+  "updated_at": "2026-12-14T22:57:37.980275+09:00",
   "locations": {
     "kobe": {
       "image": "images/kobe.jpg",
@@ -18,7 +18,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "evening",
@@ -41,11 +41,11 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-12T10:48:54.874200+09:00",
-      "status": "keep-old",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
+      "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "evening",
-      "page_url": "https://weathernews.jp/onebox/livecam/kinki/osaka/7CDDE90683C1/"
+      "page_url": "https://weathernews.jp/onebox/livecam/kinki/osaka/7CDDE9068718/"
     },
     "sapporo": {
       "image": "images/sapporo.jpg",
@@ -64,7 +64,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "noon",
@@ -87,7 +87,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-12",
       "poem_slot": "morning",
@@ -110,7 +110,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "noon",
@@ -133,7 +133,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-12",
       "poem_slot": "morning",
@@ -156,7 +156,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "noon",
@@ -179,7 +179,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-12",
       "poem_slot": "morning",
@@ -202,7 +202,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-14T19:59:00.338047+09:00",
+      "updated_at": "2026-12-14T22:57:37.980275+09:00",
       "status": "ok",
       "poem_date": "2026-12-14",
       "poem_slot": "noon",
