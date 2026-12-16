@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T18:37:41.480821+09:00",
+  "updated_at": "2026-12-16T18:42:15.606866+09:00",
   "locations": {
     "kobe": {
       "image": "images/kobe.jpg",
@@ -18,7 +18,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "evening",
@@ -41,7 +41,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "morning",
@@ -87,7 +87,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "morning",
@@ -110,7 +110,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "noon",
@@ -133,7 +133,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "morning",
@@ -156,7 +156,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "noon",
@@ -179,7 +179,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "morning",
@@ -202,7 +202,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:37:41.480821+09:00",
+      "updated_at": "2026-12-16T18:42:15.606866+09:00",
       "status": "ok",
       "poem_date": "2026-12-16",
       "poem_slot": "noon",
