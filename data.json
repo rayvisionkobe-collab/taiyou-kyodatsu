@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T23:12:24.741270+09:00",
+  "updated_at": "2026-12-18T00:01:55.515652+09:00",
   "locations": {
     "kobe": {
       "image": "images/kobe.jpg",
@@ -18,7 +18,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "evening",
@@ -41,7 +41,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "evening",
@@ -64,8 +64,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-16T18:12:15.569728+09:00",
-      "status": "keep-old",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
+      "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "noon",
       "page_url": "https://weathernews.jp/onebox/livecam/hokkaido/douou/7CDDE9068F23/"
@@ -87,7 +87,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "evening",
@@ -110,7 +110,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "noon",
@@ -133,7 +133,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "morning",
@@ -156,7 +156,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "noon",
@@ -179,7 +179,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "morning",
@@ -202,7 +202,7 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-17T23:12:24.741270+09:00",
+      "updated_at": "2026-12-18T00:01:55.515652+09:00",
       "status": "ok",
       "poem_date": "2026-12-17",
       "poem_slot": "noon",
