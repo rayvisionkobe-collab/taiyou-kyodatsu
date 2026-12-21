@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21T12:42:22.947143+09:00",
+  "updated_at": "2026-12-21T13:12:23.154936+09:00",
   "locations": {
     "kobe": {
       "image": "images/kobe.jpg",
@@ -18,8 +18,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "morning",
       "page_url": "https://weathernews.jp/onebox/livecam/kinki/hyogo/7CDDE9067E16/"
@@ -41,8 +41,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "morning",
       "page_url": "https://weathernews.jp/onebox/livecam/kinki/osaka/7CDDE9068718/"
@@ -64,8 +64,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "noon",
       "page_url": "https://weathernews.jp/onebox/livecam/hokkaido/douou/7CDDE9068F23/"
@@ -87,8 +87,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "morning",
       "page_url": "https://weathernews.jp/onebox/livecam/kanto/tokyo/7CDDE90689B1/"
@@ -97,22 +97,22 @@
       "image": "images/sendai.jpg",
       "poems": {
         "kyodatsu": {
-          "0": "曇天の街に風吹く。",
-          "1": "曇天の空に風が吹きぬける。なんとなく汚れた屋根ばかり見える。",
-          "2": "曇天の街に冷たい風が吹く。どこへ行ったのお前の影よ。あゝどうにもやり切れない昼下りだ。",
+          "0": "青い空だ、晴れ。",
+          "1": "白い雲が流れてゆく。乾いた風が頬を打つ。",
+          "2": "蒼穹の裂け目に白い雲が漂う。街のざわめきは遠ざかり、乾いた風だけが通り過ぎる。ぼくはただ空を見上げていた。",
           "3": "仙台の空は、今日も静かだ。風が、遠くで何かを運んでくる。曇りの午後、どこへも行けず、空だけが遠くへ行ってしまうような、虚脱の午後だった。"
         },
         "taiyou": {
-          "0": "曇天の光が野をわたる。",
-          "1": "曇天の空から白い光がそそぐ。青い梢が風にゆれて音を立てる。",
-          "2": "曇天の冷たい光が銀杏を照らす。みんなはすっかり透明な風を吸い込む。北上川の青い流れが静かに光っている。",
+          "0": "青い空の晴れ。",
+          "1": "南の空に白い雲がひろがる。冷たい風が青い屋根をなでる。",
+          "2": "明るい青空にうすい雲がなびく。冷たい風が街の屋根をわたってゆく。みんな美しい光のなかで息をしている。",
           "3": "南中をすぎた太陽が青い大空のてっぺんから銀色と黄金の光をあまねくふりそそぎ、まひるの街を透明な輝きでみたしているとき、東の空のすみっこにはまるで白い綿菓子のようなちぎれ雲がいくつも軽やかにちりばめられ、北から吹きわたる乾いた風がとおくの山なみの木々をざわざわとゆすぶりながら、青銅色の屋根や無数のビルたちのあいだをぬけてまっすぐにかけぬけてゆき、あらゆるものがいまこの瞬間を精いっぱいいきいきとひかりかがやいているのだった。"
         }
       },
-      "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
-      "poem_date": "2026-12-20",
+      "model": "gemini-3.5-flash-lite",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
+      "poem_date": "2026-12-21",
       "poem_slot": "noon",
       "page_url": "https://weathernews.jp/onebox/livecam/tohoku/miyagi/7CDDE905CDB1/"
     },
@@ -133,8 +133,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "morning",
       "page_url": "https://weathernews.jp/onebox/livecam/chubu/aichi/7CDDE906BBEF/"
@@ -143,22 +143,22 @@
       "image": "images/hiroshima.jpg",
       "poems": {
         "kyodatsu": {
-          "0": "曇り空うすく、おもたいね。",
-          "1": "曇り空の、ひかりは冷たく。風はいま、どこへ行くのか。",
-          "2": "曇り空が、ぼんやりと拡がり。冷たい風が、頭をかすめ過る。ああ、なにもない街のひかりだね。",
+          "0": "青空の眩しさよ。",
+          "1": "昼の光が痛い。\n乾いた風が吹きぬける。",
+          "2": "まばゆい光が空に満ちる。\n青は冷たく冴えてゆく。\n街には冷たい風ばかり。",
           "3": "広島の空は、今日も静かだ。風が、遠くで何かを運んでくる。曇りの午後、どこへも行けず、空だけが遠くへ行ってしまうような、虚脱の午後だった。"
         },
         "taiyou": {
-          "0": "曇天のひかり、つめたい。",
-          "1": "曇天の光は、野原をめぐり。冷たい風が、栗の木をゆする。",
-          "2": "曇天の光が、青くしずみて。冷たい風が、銀の葉を揺らすよ。みんなの空は、どこへゆくのか。",
+          "0": "広島に、光が落ちている。",
+          "1": "広島に、光が落ちている。\n海の向こうで、風が渡ろうとしている。",
+          "2": "広島に、光が落ちている。\n海の向こうで、風が渡ろうとしている。\n晴れの光が、今日の空を包んでいる。",
           "3": "みなぎる白い太陽の光とちぎれ雲が紺碧の空をめぐりゆくときに、冷たい風が青空のなかをまっすぐに吹きぬけ、電線のうすい影がふるえながら光の粒をひとつずつ数えている。"
         }
       },
-      "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
-      "poem_date": "2026-12-20",
+      "model": "gemini-3.5-flash-lite",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
+      "poem_date": "2026-12-21",
       "poem_slot": "noon",
       "page_url": "https://weathernews.jp/onebox/livecam/chugoku/hiroshima/7CDDE908C8DC/"
     },
@@ -179,8 +179,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-21",
       "poem_slot": "morning",
       "page_url": "https://weathernews.jp/onebox/livecam/kyushu/fukuoka/7CDDE906F156/"
@@ -202,8 +202,8 @@
         }
       },
       "model": "cached",
-      "updated_at": "2026-12-21T12:42:22.947143+09:00",
-      "status": "ok",
+      "updated_at": "2026-12-21T13:12:23.154936+09:00",
+      "status": "direct-guess",
       "poem_date": "2026-12-20",
       "poem_slot": "noon",
       "page_url": "https://weathernews.jp/onebox/livecam/okinawa/7CDDE9086CB8/"
