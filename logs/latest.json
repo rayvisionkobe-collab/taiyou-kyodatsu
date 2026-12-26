@@ -1,16 +1,16 @@
 {
-  "run_id": "20261227-005419",
-  "ts": "2026-12-27T00:54:19.113408+09:00",
-  "events": 23,
+  "run_id": "20261227-011901",
+  "ts": "2026-12-27T01:19:01.801304+09:00",
+  "events": 20,
   "poem_ok": 0,
   "poem_fail": 0,
-  "gemini_try": 2,
+  "gemini_try": 0,
   "image_ok": 9,
   "image_fail": 0,
   "records": [
     {
-      "ts": "2026-12-27T00:54:19.113460+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:01.801341+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "run_start",
       "city": "",
@@ -19,15 +19,15 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "hour": 0,
+      "hour": 1,
       "force_poem": "",
       "force_slot": "",
       "force_city": "",
       "force_senjin": ""
     },
     {
-      "ts": "2026-12-27T00:54:20.528130+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:03.362069+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "kobe",
@@ -41,8 +41,8 @@
       "image_path": "images/kobe.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:20.528152+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:03.362104+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "kobe",
@@ -51,11 +51,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:22.191374+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:04.753898+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "osaka",
@@ -69,8 +69,8 @@
       "image_path": "images/osaka.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:22.191399+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:04.753930+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "osaka",
@@ -79,11 +79,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:23.676707+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:06.036007+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "sapporo",
@@ -97,8 +97,8 @@
       "image_path": "images/sapporo.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:23.676731+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:06.036038+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "sapporo",
@@ -107,11 +107,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:25.322952+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:07.279010+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "tokyo",
@@ -125,8 +125,8 @@
       "image_path": "images/tokyo.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:25.322976+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:07.279042+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "tokyo",
@@ -135,11 +135,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:26.691455+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:08.471059+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "sendai",
@@ -153,8 +153,8 @@
       "image_path": "images/sendai.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:26.691475+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:08.471088+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "sendai",
@@ -163,11 +163,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:28.389699+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:10.073156+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "nagoya",
@@ -181,8 +181,8 @@
       "image_path": "images/nagoya.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:28.389721+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:10.073186+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "nagoya",
@@ -191,11 +191,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:29.863688+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:11.674079+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "hiroshima",
@@ -209,8 +209,8 @@
       "image_path": "images/hiroshima.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:29.863709+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:11.674109+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "hiroshima",
@@ -219,11 +219,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:31.305847+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:13.228851+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "fukuoka",
@@ -237,8 +237,8 @@
       "image_path": "images/fukuoka.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:31.305871+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:13.228881+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "fukuoka",
@@ -247,11 +247,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:32.866856+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:14.810382+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "image",
       "city": "naha",
@@ -265,8 +265,8 @@
       "image_path": "images/naha.jpg"
     },
     {
-      "ts": "2026-12-27T00:54:32.866889+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:14.810411+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "skip",
       "city": "naha",
@@ -275,58 +275,11 @@
       "model": "",
       "parsed": "",
       "error": "",
-      "reason": "hour=0 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
+      "reason": "hour=1 は POEM_SCHEDULE にない → 生成しません（これが今までの根本原因）"
     },
     {
-      "ts": "2026-12-27T00:54:39.363456+09:00",
-      "run_id": "20261227-005419",
-      "version": "v77",
-      "event": "gemini_try",
-      "city": "",
-      "city_ja": "PROBE-神戸",
-      "slot": "",
-      "model": "gemini-3-flash-preview",
-      "parsed": "1/6",
-      "error": "truncated JSON finishReason=MAX_TOKENS len=73 raw={\n  \"kyodatsu\": {\n    \"0\": \"晴れた空に白い雲が浮いている。\",\n    \"1\": \"橋の灯が暗い海を静かに照らす。\\n",
-      "finishReason": "MAX_TOKENS",
-      "raw_len": 73,
-      "salvage": 1,
-      "attempt": 1
-    },
-    {
-      "ts": "2026-12-27T00:54:45.949117+09:00",
-      "run_id": "20261227-005419",
-      "version": "v77",
-      "event": "gemini_try",
-      "city": "",
-      "city_ja": "PROBE-神戸",
-      "slot": "",
-      "model": "gemini-3-flash-preview",
-      "parsed": "1/6",
-      "error": "truncated JSON finishReason=MAX_TOKENS len=72 raw={\n  \"kyodatsu\": {\n    \"0\": \"曇りの空に白い雲が流れてゐる。\",\n    \"1\": \"鈍色の空に白い雲が浮いてゐる。\\",
-      "finishReason": "MAX_TOKENS",
-      "raw_len": 72,
-      "salvage": 1,
-      "attempt": 2
-    },
-    {
-      "ts": "2026-12-27T00:54:45.949807+09:00",
-      "run_id": "20261227-005419",
-      "version": "v77",
-      "event": "probe",
-      "city": "probe",
-      "city_ja": "探査",
-      "slot": "night",
-      "model": "gemini-3-flash-preview",
-      "parsed": "0/6",
-      "error": "probe fail",
-      "latency_ms": 12999,
-      "phase": "priority",
-      "image": "images/kobe.jpg"
-    },
-    {
-      "ts": "2026-12-27T00:54:45.950389+09:00",
-      "run_id": "20261227-005419",
+      "ts": "2026-12-27T01:19:14.863877+09:00",
+      "run_id": "20261227-011901",
       "version": "v77",
       "event": "run_end",
       "city": "",
