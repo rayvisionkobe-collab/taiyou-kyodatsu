@@ -1,16 +1,16 @@
 {
-  "run_id": "20261229-074217",
-  "ts": "2026-12-29T07:42:17.651697+09:00",
-  "events": 22,
-  "poem_ok": 1,
+  "run_id": "20261229-075826",
+  "ts": "2026-12-29T07:58:26.471275+09:00",
+  "events": 20,
+  "poem_ok": 0,
   "poem_fail": 0,
-  "gemini_try": 2,
+  "gemini_try": 0,
   "image_ok": 8,
   "image_fail": 1,
   "records": [
     {
-      "ts": "2026-12-29T07:42:17.651746+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:26.471337+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "run_start",
       "city": "",
@@ -26,8 +26,8 @@
       "force_senjin": ""
     },
     {
-      "ts": "2026-12-29T07:42:18.812829+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:27.961675+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "kobe",
@@ -41,8 +41,8 @@
       "image_path": "images/kobe.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:18.812868+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:27.961709+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "kobe",
@@ -54,8 +54,8 @@
       "reason": "key=kobe は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:26.788541+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:38.194282+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "osaka",
@@ -69,8 +69,8 @@
       "image_path": "images/osaka.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:26.788573+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:38.194322+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "osaka",
@@ -82,8 +82,8 @@
       "reason": "key=osaka は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:28.311344+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:39.400124+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "sapporo",
@@ -97,8 +97,8 @@
       "image_path": "images/sapporo.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:28.311377+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:39.400153+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "sapporo",
@@ -110,8 +110,8 @@
       "reason": "key=sapporo は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:29.438968+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:40.743133+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "tokyo",
@@ -125,56 +125,21 @@
       "image_path": "images/tokyo.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:31.969069+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:40.743161+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
-      "event": "gemini_try",
-      "city": "",
-      "city_ja": "東京",
-      "slot": "",
-      "model": "gemini-3.5-flash-lite",
-      "parsed": "1/6",
-      "error": "truncated JSON finishReason=STOP len=42 raw={\"kyodatsu\": {\"0\": \"青い空だあね。\", \"1\": \"まっ青な空に",
-      "finishReason": "STOP",
-      "raw_len": 42,
-      "salvage": 1,
-      "attempt": 1
-    },
-    {
-      "ts": "2026-12-29T07:42:36.351235+09:00",
-      "run_id": "20261229-074217",
-      "version": "v77",
-      "event": "gemini_try",
-      "city": "",
-      "city_ja": "東京",
-      "slot": "",
-      "model": "gemini-3.5-flash-lite",
-      "parsed": "6/6",
-      "error": "",
-      "ok": true,
-      "levels": "0、1、2",
-      "finishReason": "STOP",
-      "raw_len": 245,
-      "salvage": 0,
-      "attempt": 2
-    },
-    {
-      "ts": "2026-12-29T07:42:36.351909+09:00",
-      "run_id": "20261229-074217",
-      "version": "v77",
-      "event": "poem_ok",
+      "event": "skip",
       "city": "tokyo",
       "city_ja": "東京",
       "slot": "morning",
-      "model": "gemini-3.5-flash-lite",
+      "model": "",
       "parsed": "",
       "error": "",
-      "image_ok": true,
-      "status": "ok"
+      "reason": "poem already 2026-12-29 morning -> keep（生成しません）"
     },
     {
-      "ts": "2026-12-29T07:42:47.749746+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:41.954366+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "sendai",
@@ -188,8 +153,8 @@
       "image_path": "images/sendai.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:47.749776+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:41.954394+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "sendai",
@@ -201,8 +166,8 @@
       "reason": "key=sendai は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:49.023213+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:42.996953+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "nagoya",
@@ -216,8 +181,8 @@
       "image_path": "images/nagoya.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:49.023241+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:42.996978+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "nagoya",
@@ -229,8 +194,8 @@
       "reason": "poem already 2026-12-29 morning -> keep（生成しません）"
     },
     {
-      "ts": "2026-12-29T07:42:50.515393+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:43.841440+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "hiroshima",
@@ -244,8 +209,8 @@
       "image_path": "images/hiroshima.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:50.515422+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:43.841469+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "hiroshima",
@@ -257,8 +222,8 @@
       "reason": "key=hiroshima は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:51.537374+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:44.855996+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "fukuoka",
@@ -272,8 +237,8 @@
       "image_path": "images/fukuoka.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:51.537404+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:44.856019+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "fukuoka",
@@ -285,8 +250,8 @@
       "reason": "key=fukuoka は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:52.367912+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:46.175969+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "image",
       "city": "naha",
@@ -300,8 +265,8 @@
       "image_path": "images/naha.jpg"
     },
     {
-      "ts": "2026-12-29T07:42:52.367958+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:46.175997+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "skip",
       "city": "naha",
@@ -313,8 +278,8 @@
       "reason": "key=naha は今の targets=['tokyo', 'nagoya'] にない → 生成しません"
     },
     {
-      "ts": "2026-12-29T07:42:52.486245+09:00",
-      "run_id": "20261229-074217",
+      "ts": "2026-12-29T07:58:46.251863+09:00",
+      "run_id": "20261229-075826",
       "version": "v77",
       "event": "run_end",
       "city": "",
